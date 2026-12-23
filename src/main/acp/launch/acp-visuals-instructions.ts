@@ -99,6 +99,7 @@ function optionalAroundSessionOpen(
 export type AcpInstructionsLaunchFields = Pick<
   AcpInstructionsLaunch,
   | 'sessionMeta'
+  | 'sessionFields'
   | 'resumeSessionMeta'
   | 'takesSessionMeta'
   | 'sessionMetaOptional'
@@ -115,6 +116,7 @@ export function acpInstructionsLaunchFields(
     return {}
   }
   return {
+    ...(instructions.sessionFields ? { sessionFields: instructions.sessionFields } : {}),
     ...(instructions.sessionMeta
       ? {
           sessionMeta: instructions.sessionMeta,

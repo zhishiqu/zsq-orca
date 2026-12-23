@@ -29,6 +29,8 @@ export type AcpInstructionsLaunch = {
   env?: Record<string, string>
   /** `_meta` on `session/new`. */
   sessionMeta?: Record<string, unknown>
+  /** Top-level fields on `session/new`, `load`, and `resume`, outside `_meta`. */
+  sessionFields?: Record<string, unknown>
   /** Resume-only `_meta` for shared servers (e.g. per-chat visuals scratch path). */
   resumeSessionMeta?: Record<string, unknown>
   /** Whether the agent's `initialize` says it takes `sessionMeta`; a session it doesn't never opens. */
@@ -214,6 +216,12 @@ export const deliverKimiInstructions = keptWithSession(async ({ text, cwd }) => 
   await writeFolderContextFile(cwd, join('.kimi-code', 'AGENTS.md'), 'Kimi', text)
   return {}
 })
+
+// TRAE takes a system prompt at the top level of `session/new`, `load` and `resume`, not `_meta`,
+// so every start gives its own prompt the current text.
+export const deliverTraeInstructions = givenEachStart(async ({ text }) => ({
+  sessionFields: { systemPrompt: { mode: 'append', content: [{ type: 'text', text }] } }
+}))
 
 // Goose takes no system prompt over ACP and rebuilds its own from the folder's `.goosehints` before
 // every model call, so a reopened chat reads what its latest launch wrote (checked live on 1.60.2).

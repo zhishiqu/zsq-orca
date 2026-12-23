@@ -42,11 +42,13 @@ function withoutAntigravitySystemPrompt(
   return Object.keys(rest).length > 0 ? rest : undefined
 }
 
-/** Session-open `_meta` and `additionalDirectories` for `session/new`, `load`, and `resume`. */
+/** Session-open fields: top-level extras, `_meta` and `additionalDirectories` for `session/new`,
+ *  `load`, and `resume`. */
 export function acpSessionOpenFields(
   launch: {
     spec: Pick<AcpLaunchSpec, 'sessionMeta'>
     sessionMeta?: Readonly<Record<string, unknown>>
+    sessionFields?: Readonly<Record<string, unknown>>
     resumeSessionMeta?: Readonly<Record<string, unknown>>
     sessionMetaOptional?: true
     additionalDirectories?: readonly string[]
@@ -54,7 +56,11 @@ export function acpSessionOpenFields(
   resolvedMeta: Readonly<Record<string, unknown>> | undefined,
   sessionMetaRefused: boolean,
   resume: boolean
-): { _meta?: Record<string, unknown>; additionalDirectories?: string[] } {
+): {
+  _meta?: Record<string, unknown>
+  additionalDirectories?: string[]
+  [key: string]: unknown
+} {
   const launchMeta = sessionMetaRefused
     ? undefined
     : resume
@@ -62,6 +68,7 @@ export function acpSessionOpenFields(
       : launch.sessionMeta
   const openResolvedMeta = resume ? withoutAntigravitySystemPrompt(resolvedMeta) : resolvedMeta
   return {
+    ...launch.sessionFields,
     ...acpSessionStartMeta(launch.spec, openResolvedMeta, launchMeta),
     ...(!sessionMetaRefused && launch.additionalDirectories?.length
       ? { additionalDirectories: [...launch.additionalDirectories] }
