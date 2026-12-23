@@ -21,6 +21,10 @@ import {
 } from '../../../../../../shared/shell/launch/environment-overlay'
 import { claudeLaunchDestinationHome } from '../../../../../claude/structured/launch/claude-launch-destination-home'
 import { fetchActiveClaudeRateLimits } from '../../../../../rate-limits/providers/claude/claude-active-usage-fetch'
+import {
+  claudeGlmPlanCredential,
+  fetchClaudeGlmPlanRateLimits
+} from '../../../../../rate-limits/providers/claude/claude-glm-plan-usage'
 import { claudeUsesNonSubscriptionAuth } from '../../../../../rate-limits/providers/claude/claude-non-subscription-auth'
 import {
   CLAUDE_NON_SUBSCRIPTION_USAGE_MESSAGE,
@@ -83,14 +87,18 @@ export const readClaudeAccountUsage: SessionAccountUsageReader = async ({
     { inheritedEnv: withoutInheritedClaudeConfigDir(process.env) }
   )
   if (await claudeUsesNonSubscriptionAuth(configDir, childEnv)) {
+    const plan = claudeGlmPlanCredential(childEnv, process.platform)
+    const planLimits = plan ? await fetchClaudeGlmPlanRateLimits(plan, signal) : null
     return {
       status: 'ok',
       account: { kind: 'billing', method: 'apiKey' },
-      rateLimits: makeClaudeUsageResult('unavailable', CLAUDE_NON_SUBSCRIPTION_USAGE_MESSAGE, {
-        apiKeyBilling: true,
-        failureKind: 'usage-unavailable',
-        attemptedSources: []
-      })
+      rateLimits:
+        planLimits ??
+        makeClaudeUsageResult('unavailable', CLAUDE_NON_SUBSCRIPTION_USAGE_MESSAGE, {
+          apiKeyBilling: true,
+          failureKind: 'usage-unavailable',
+          attemptedSources: []
+        })
     }
   }
   const readLogin = () => (custom ? folderLogin(configDir) : router.systemDefaultLoginAsync())
