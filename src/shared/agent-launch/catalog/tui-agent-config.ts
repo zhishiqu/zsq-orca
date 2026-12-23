@@ -336,6 +336,8 @@ const TUI_AGENT_CONFIG_SOURCE: Record<TuiAgent, TuiAgentConfigSource> = {
     promptInjectionMode: 'stdin-after-start',
     // Its banner animates indefinitely; wait for the input box corner instead of render quiet.
     draftPasteReadySignal: 'zcode-composer-prompt',
+    // ZCode's TUI strings follow --locale; keep the chat window in Chinese.
+    launchArgs: ['--locale', 'zh-CN'],
     composerReadyCaptures: ['zcode-composer-ready', 'zcode-app-cli-composer-ready']
   },
   // Why: stdin-after-start's follow-up wrote before Devin's input loop existed (#26302); `devin -- <prompt>` submits reliably.
@@ -372,8 +374,9 @@ export function getTuiAgentLaunchCommand(
   platform: NodeJS.Platform,
   opts?: { isRemote?: boolean }
 ): string {
-  if (platform === 'linux' && skipsLinuxOrcaCliRename(opts?.isRemote)) {
-    return config.launchCmd
-  }
-  return config.launchCmdByPlatform?.[platform] ?? config.launchCmd
+  const command =
+    platform === 'linux' && skipsLinuxOrcaCliRename(opts?.isRemote)
+      ? config.launchCmd
+      : (config.launchCmdByPlatform?.[platform] ?? config.launchCmd)
+  return config.launchArgs?.length ? `${command} ${config.launchArgs.join(' ')}` : command
 }
